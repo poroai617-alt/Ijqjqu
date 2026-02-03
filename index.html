@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Ai</title>
+<style>
+  body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(25px);
+    overflow: hidden;
+  }
+  .center {
+    position: absolute;
+    top:50%; left:50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .fade {
+    opacity: 0;
+    transition: opacity 1.4s ease;
+  }
+  .visible { opacity: 1; }
+
+  /* Intro styles */
+  #intro h1 {
+    font-size: 3em;
+    color: #333;
+    text-shadow: 0 0 15px #999;
+    margin: 0;
+  }
+
+  /* Form style */
+  #form {
+    display: none;
+    text-align:center;
+  }
+  #form input{
+    margin:10px;
+    padding:10px;
+    width:220px;
+    border:none;
+    border-radius:15px;
+    outline:none;
+    background: rgba(255,255,255,0.5);
+    backdrop-filter: blur(10px);
+    font-size:1em;
+  }
+  #form button {
+    padding:10px 25px;
+    border:none;
+    border-radius:20px;
+    background: linear-gradient(90deg,#ff0066,#ffcc00,#33ccff,#ff33cc);
+    color:white;
+    cursor:pointer;
+  }
+
+  /* Loading spinner */
+  #loading {
+    display:none;
+    width:60px;
+    height:60px;
+    border:6px solid rgba(0,0,0,0.1);
+    border-top:6px solid #00bfff;
+    border-radius:50%;
+    animation: spin 1s linear infinite;
+    margin:auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Main app */
+  #app {
+    display:none;
+    height:100vh;
+    background: rgba(255,255,255,0.8);
+    backdrop-filter: blur(20px);
+    color:#222;
+    overflow:hidden;
+  }
+
+  #header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 30px;
+  }
+
+  #username {
+    padding:8px 20px;
+    border-radius:25px;
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.4);
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+  }
+
+  #logo {
+    font-size:1.8em;
+    font-weight:bold;
+    background: linear-gradient(90deg,#ff0066,#ffcc00,#33ccff,#ff33cc,#00ffcc,#cc00ff,#00ffff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    cursor:pointer;
+  }
+
+  #modeBtn {
+    padding:6px 15px;
+    border:none;
+    border-radius:20px;
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.6);
+    cursor:pointer;
+  }
+
+  #chatBox {
+    position: absolute;
+    bottom: 110px;
+    left: 50%;
+    transform: translateX(-50%);
+    width:70%;
+    max-width:700px;
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+  }
+
+  #chatHistory {
+    flex-grow:1;
+    overflow-y:auto;
+    max-height:60vh;
+    padding:10px;
+    border-radius:15px;
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.4);
+  }
+
+  .msg {
+    padding:8px 12px;
+    border-radius:15px;
+    margin-bottom:10px;
+  }
+
+  .user { background: rgba(0,150,255,0.2); align-self:flex-end; }
+  .ai { background: rgba(150,0,255,0.2); align-self:flex-start; }
+
+  /* Input area */
+  #inputArea {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px;
+    border-radius:30px;
+    background: rgba(255,255,255,0.6);
+    box-shadow:0 0 12px rgba(255,255,255,0.4);
+    border:2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  #inputText {
+    width:85%;
+    border:none;
+    outline:none;
+    background:transparent;
+    font-size:1em;
+  }
+  #inputText::placeholder { color:#999; }
+
+  #sendBtn {
+    padding:8px 15px;
+    border:none;
+    border-radius:20px;
+    background: linear-gradient(90deg,#ff0066,#ffcc00,#33ccff,#ff33cc);
+    color:white;
+    cursor:pointer;
+  }
+
+  /* theme effect */
+  .rainbow {
+    animation: rainbowGlow 5s infinite alternate;
+  }
+  @keyframes rainbowGlow {
+    0% { box-shadow:0 0 8px #ff0066; }
+    25% { box-shadow:0 0 8px #ffcc00; }
+    50% { box-shadow:0 0 8px #33ccff; }
+    75% { box-shadow:0 0 8px #ff33cc; }
+    100% { box-shadow:0 0 8px #00ffcc; }
+  }
+</style>
+</head>
+<body>
+
+<div id="intro" class="center">
+  <h1 id="stepText" class="fade"></h1>
+</div>
+
+<div id="form" class="center">
+  <input id="fname" type="text" placeholder="نام">
+  <input id="lname" type="text" placeholder="نام خانوادگی">
+  <input id="mobile" type="text" placeholder="شماره موبایل">
+  <br>
+  <button id="submitBtn">ثبت</button>
+  <div id="loading"></div>
+</div>
+
+<div id="app">
+  <div id="header">
+    <div id="username"></div>
+    <div id="logo">Pro Ai</div>
+    <button id="modeBtn">Normal</button>
+  </div>
+  <div id="chatBox">
+    <div id="chatHistory"></div>
+    <div id="inputArea" class="rainbow">
+      <input id="inputText" type="text" placeholder="از Pro Ai بپرسید">
+      <button id="sendBtn">ارسال</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let stepTexts = ["Hello","Welcome","Pro Ai"];
+let stepIndex = 0;
+let maxQsNormal = 20, maxQsPro = 5;
+let state = { mode: "Normal", count: 0, usedCode: false };
+
+function showIntro(){
+  const h = document.getElementById("stepText");
+  const intro = document.getElementById("intro");
+  let timer = setInterval(()=>{
+    h.classList.remove('visible');
+    setTimeout(()=>{
+      h.textContent = stepTexts[stepIndex];
+      h.classList.add('visible');
+      stepIndex++;
+      if(stepIndex === stepTexts.length){
+        clearInterval(timer);
+        setTimeout(()=>{
+          intro.style.display='none';
+          startForm();
+        },1500);
+      }
+    },300);
+  },1800);
+}
+showIntro();
+
+function startForm(){
+  document.getElementById("form").style.display='block';
+  document.getElementById("submitBtn").onclick=()=>{
+    let f = fname.value.trim(), l = lname.value.trim(), m = mobile.value.trim();
+    if(f && l && m){
+      // if not already stored
+      if(!localStorage.getItem("proai_user")){
+        const user = { fname:f, lname:l, mobile:m, usedNormal:false, usedPro:false };
+        document.getElementById("loading").style.display='block';
+        setTimeout(()=>{
+          localStorage.setItem("proai_user", JSON.stringify(user));
+          document.getElementById("form").style.display='none';
+          launchApp(user);
+        },5000);
+      } else {
+        launchApp(JSON.parse(localStorage.getItem("proai_user")));
+      }
+    }
+  };
+}
+
+function launchApp(user){
+  document.getElementById("app").style.display='block';
+  document.getElementById("username").textContent = user.fname + " " + user.lname + " عزیز";
+  document.getElementById("modeBtn").onclick=()=>{
+    if(state.mode==="Normal"){ state.mode="Pro"; maxQsPro=5; document.getElementById("modeBtn").textContent="Pro"; }
+    else{ state.mode="Normal"; document.getElementById("modeBtn").textContent="Normal"; }
+    state.count=0;
+  };
+
+  document.getElementById("logo").onclick=()=>{
+    document.body.classList.toggle('rainbow');
+  };
+
+  document.getElementById("sendBtn").onclick=handleSend;
+  let storedHist = JSON.parse(localStorage.getItem("proai_history") || "[]");
+  for(let item of storedHist){ addMessage(item.text,item.type); }
+}
+
+function handleSend(){
+  let text = inputText.value.trim();
+  if(!text) return;
+  if(["سلام","درود","hi","hello"].includes(text.toLowerCase())){
+    addMessage(text,"user");
+    addMessage("لطفاً فقط سوال علمی یا اطلاعاتی بپرسید 😊","ai");
+    inputText.value="";
+    return;
+  }
+  if(++state.count > (state.mode==="Normal"?maxQsNormal:maxQsPro)){
+    let code = prompt("تعداد پرسش امروزتان تمام شد! برای ادامه کد را وارد کنید:");
+    validateCode(code);
+    return;
+  }
+  addMessage(text,"user");
+  inputText.value="";
+  // fake AI answer simulation
+  setTimeout(()=>{
+    let answer = "در حال بررسی...";
+    addMessage(answer,"ai");
+    setTimeout(()=>{
+      let response = "پاسخ شبیه‌سازی شده مربوط به: " + text;
+      updateLastAi(response);
+    },1500);
+  },1000);
+}
+
+function updateLastAi(resp){
+  let msgs=document.querySelectorAll(".ai");
+  msgs[msgs.length-1].textContent=resp;
+  saveHistory();
+}
+
+function addMessage(msg,type){
+  let chat=document.getElementById("chatHistory");
+  let div=document.createElement("div");
+  div.textContent=msg;
+  div.classList.add("msg",type);
+  chat.appendChild(div);
+  chat.scrollTop=chat.scrollHeight;
+  saveHistory();
+}
+
+function saveHistory(){
+  let items=[];
+  document.querySelectorAll("#chatHistory .msg").forEach(d=>{
+    items.push({text:d.textContent,type:d.classList.contains("user")?"user":"ai"});
+  });
+  localStorage.setItem("proai_history",JSON.stringify(items));
+}
+
+function validateCode(code){
+  let user = JSON.parse(localStorage.getItem("proai_user")||"{}");
+  if(!code) return alert("کدی وارد نشد!");
+  if(state.mode==="Normal"){
+    if(!user.usedNormal && code.toLowerCase()==="parham and amirhosein"){
+      alert("کد پذیرفته شد، می‌توانید ۲۰ پرسش دیگر بپرسید.");
+      user.usedNormal=true;
+      localStorage.setItem("proai_user",JSON.stringify(user));
+      state.count=0;
+    } else alert("کد نامعتبر یا قبلاً استفاده شده است!");
+  } else {
+    if(!user.usedPro && code.toLowerCase()==="pn gt"){
+      alert("کد پذیرفته شد، می‌توانید ۵ پرسش دیگر بپرسید.");
+      user.usedPro=true;
+      localStorage.setItem("proai_user",JSON.stringify(user));
+      state.count=0;
+    } else alert("کد نامعتبر یا قبلاً استفاده شده است!");
+  }
+}
+</script>
+</body>
+</html>
